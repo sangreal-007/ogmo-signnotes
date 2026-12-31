@@ -484,7 +484,8 @@ async function sampleMeeting() {
   }, 1000);
   indicator("micInd", true);
   status("Sample meeting: an avatar plays Sam, who is Deaf and signs. Signed lines are read aloud.");
-  for (const [mode, , text] of SAMPLE) if (mode === "asl") signVideo(text);
+  const aslLines = SAMPLE.filter(([mode]) => mode === "asl").map(([, , text]) => text), clip = (text) => `/avatar/sam-${aslLines.indexOf(text) + 1}.mp4`;
+  for (const text of aslLines) fetch(clip(text)).catch(() => {}); // warm the cache
   for (const [i, [mode, who, text, lang, original, draft]] of SAMPLE.entries()) {
     await wait(mode === "asl" ? 900 : 1400);
     while (paused && alive()) await wait(300);
@@ -492,7 +493,7 @@ async function sampleMeeting() {
     const id = `sample-${m.id}-${i}`, words = (draft || text).split(" ");
     m.names[mode] = who;
     let signed;
-    if (mode === "asl") { indicator("signInd", true); signed = signIt({ who, text }, { label: `${who} · sample signer (avatar)`, keep: true }); typingRow(true); await wait(1400); typingRow(false); }
+    if (mode === "asl") { indicator("signInd", true); signed = signIt({ who, text, clip: clip(text) }, { label: `${who} · sample signer (avatar)`, keep: true }); typingRow(true); await wait(1400); typingRow(false); }
     for (let n = 1; n <= words.length; n++) {
       if (!alive()) return;
       upsert(id, mode, words.slice(0, n).join(" "), false);
@@ -634,18 +635,9 @@ function meaningFlipped(drafts, final) {
   });
 }
 
-// Sign-Speak's avatar plays the Deaf signer in the sample meeting (no camera needed). Videos are
-// cached by text (their URLs last an hour) so the sample can fetch them ahead of time.
-const signCache = new Map();
-function signVideo(text) {
-  const hit = signCache.get(text);
-  if (hit && Date.now() - hit.at < 50 * 60e3) return hit.url;
-  const url = fetch("/api/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => (fetch(j.url, { mode: "no-cors" }).catch(() => {}), j.url)); // warm the browser cache
-  url.catch(() => signCache.delete(text));
-  signCache.set(text, { url, at: Date.now() });
-  return url;
-}
+// Sign-Speak's avatar plays the Deaf signer in the sample meeting (no camera needed). The clips were
+// made once with Sign-Speak sign generation (api/sign.js, scripts/sample-clips.mjs) and ship with the
+// app, so the sample starts instantly and costs no credits per visitor.
 let signSeq = 0;
 // keep: leave the avatar's last frame up (the sample meeting's signer stays "on camera").
 async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } = {}) {
@@ -654,7 +646,7 @@ async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } 
   tile.hidden = false;
   tile.classList.add("loading");
   try {
-    video.src = await signVideo(entry.text);
+    video.src = entry.clip;
     // Wait for the whole clip (under 1 MB) so playback doesn't stutter.
     await new Promise((r) => { video.oncanplaythrough = r; video.onerror = r; setTimeout(r, 4000); });
     if (n !== signSeq) return;

@@ -20,7 +20,7 @@ Static `index.html` + `app.js` + `style.css`, no build step. Serverless routes o
 | Route | Job |
 |---|---|
 | `api/session.js` | Mints a one-session Sign-Speak realtime client secret (sign recognition + speech recognition). API keys never reach the browser. |
-| `api/sign.js` | Sign-Speak sign language generation: makes the avatar signing video for the sample meeting. |
+| `api/sign.js` | Sign-Speak sign language generation: makes avatar signing videos; `scripts/sample-clips.mjs` used it to make the sample signer clips in `avatar/`. |
 | `api/speak.js` | Sign-Speak text-to-speech for signed lines. |
 | `api/transcribe.js` | Original-language text for spoken lines (Deepgram nova-3, Groq Whisper fallback). |
 | `api/languages.js` | Names the language of each original-language line. |
