@@ -1341,7 +1341,7 @@ const slug = () => (meeting.title || "meeting").toLowerCase().replace(/[^\p{L}0-
 const transcriptMd = () =>
   `# ${meeting.title || "Meeting"} transcript\n\n` +
   meeting.lines.map((l) => `[${l.time}] **${l.who}** (${l.mode === "asl" ? "ASL" : "voice"}): ${l.text}${l.original ? `\n> ${l.lang || "Other language"}: ${l.original}` : ""}`).join("\n\n");
-for (const id of ["copyBtn", "downloadBtn", "transcriptBtn", "deleteMeetingBtn"]) $(id).addEventListener("click", () => $(id).closest("[popover]").hidePopover());
+for (const id of ["shareMeetingBtn", "copyBtn", "downloadBtn", "transcriptBtn", "deleteMeetingBtn"]) $(id).addEventListener("click", () => $(id).closest("[popover]").hidePopover());
 $("aiForm").onsubmit = async (e) => {
   e.preventDefault();
   const instruction = $("aiInput").value.trim();
