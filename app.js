@@ -194,7 +194,7 @@ function renderHome() {
       const box = el("input", { type: "checkbox", className: "pick", checked: selected.has(m.id), ariaLabel: `Select ${m.title}` });
       box.onchange = () => { box.checked ? selected.add(m.id) : selected.delete(m.id); bulkCount(); };
       const people = (m.participants || []).length;
-      const pen = el("span", { className: "pen", role: "button", tabIndex: 0, title: "Rename", ariaLabel: `Rename ${m.title || "meeting"}`, innerHTML: PEN });
+      const pen = el("span", { className: "pen", title: "Rename", ariaHidden: "true", innerHTML: PEN }); // inside the card button, so mouse only; rename by keyboard from the meeting's title
       pen.onclick = (e) => { e.stopPropagation(); rowMeeting = { m, title: open.querySelector(".t") }; renameRow(); };
       const open = el("button", { className: "open", onclick: () => (selecting ? (box.checked = !box.checked, box.onchange()) : openReview(m)) },
         el("span", { className: "tline" }, el("span", { className: "t", textContent: m.title || "Untitled meeting" }), pen),
@@ -1210,7 +1210,7 @@ $("notes").addEventListener("change", saveNotes);
 // Enter in a list adds a new item (with a checkbox in Action items); Enter on an empty item leaves the list.
 function newItem(task) {
   if (!task) return el("li", {}, el("br"));
-  const box = el("input", { type: "checkbox" });
+  const box = el("input", { type: "checkbox", ariaLabel: "Done" });
   box.contentEditable = "false";
   return el("li", {}, box, el("span", {}, el("br")));
 }
@@ -1279,7 +1279,7 @@ function renderNotes(md, root = $("notes"), editable = true) {
         root.append(list);
       }
       if (task) {
-        const box = el("input", { type: "checkbox", checked: task[1].toLowerCase() === "x", disabled: !editable });
+        const box = el("input", { type: "checkbox", checked: task[1].toLowerCase() === "x", disabled: !editable, ariaLabel: `Done: ${task[2]}` });
         box.contentEditable = "false";
         list.append(el("li", {}, box, el("span", { textContent: task[2] })));
       } else list.append(el("li", { textContent: bullet[1] }));
