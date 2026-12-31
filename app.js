@@ -334,6 +334,7 @@ function lineNode(entry, { editable, deletable }) {
   if (!who.classList.contains("who-wrap")) who.classList.add("who");
   const head = el("div", { className: "head" }, who, el("span", { className: "time", textContent: (sec => sec != null ? elapsed(sec) : entry.time)(entry.at ?? (entry.t0 > 0 ? entry.t0 : null)), title: entry.time }));
   if (entry.check) head.append(checkChip());
+  if (editable && entry.mode === "voice") head.append(el("button", { className: "sign-it", type: "button", textContent: "Sign it", ariaLabel: `Show ${entry.who}'s line in ASL`, onclick: () => signIt(entry) }));
   li.append(head);
   if (entry.original) li.append(el("span", { className: "orig" }, el("b", { className: "lang", textContent: entry.lang || "Original" }), entry.original));
   else if (entry.origPending) li.append(el("span", { className: "orig pending", ariaLabel: "Transcribing original language" }, el("i"), el("i"), el("i")));
@@ -483,7 +484,8 @@ async function sampleMeeting() {
     $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }, 1000);
   indicator("micInd", true);
-  status("Sample meeting: Sam is Deaf and signs. Signed lines are read aloud.");
+  status("Sample meeting: Sam is Deaf and signs. Signed lines are read aloud; spoken lines are signed by the avatar.");
+  for (const [mode, , text] of SAMPLE) if (mode === "voice") signVideo(text);
   for (const [i, [mode, who, text, lang, original, draft]] of SAMPLE.entries()) {
     await wait(mode === "asl" ? 900 : 1400);
     while (paused && alive()) await wait(300);
@@ -506,6 +508,7 @@ async function sampleMeeting() {
       delete entry.origPending; entry.original = original; entry.lang = lang; redraw();
     }
     if (mode === "asl") await wait(2200); // time for the signed line to be read aloud
+    if (mode === "voice" && alive()) await Promise.race([signIt(m.lines.find((l) => l.id === id)), wait(15000)]);
   }
   m.names.voice = "Front Desk";
   m.participants = [...new Set(m.lines.map((l) => l.who))];
@@ -629,6 +632,44 @@ function meaningFlipped(drafts, final) {
     // Compare a draft with the same number of final words, so words that simply arrived later don't count.
     return keyWords(d) !== keyWords(words.slice(0, n).join(" ")) && keyWords(d) !== keyWords(final);
   });
+}
+
+// Spoken lines, signed by Sign-Speak's avatar for the Deaf participant. Videos are cached by text
+// (their URLs last an hour) so the sample meeting can fetch them ahead of time.
+const signCache = new Map();
+function signVideo(text) {
+  const hit = signCache.get(text);
+  if (hit && Date.now() - hit.at < 50 * 60e3) return hit.url;
+  const url = fetch("/api/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => j.url);
+  url.catch(() => signCache.delete(text));
+  signCache.set(text, { url, at: Date.now() });
+  return url;
+}
+let signSeq = 0;
+async function signIt(entry) {
+  const n = ++signSeq, tile = $("avatar"), video = tile.querySelector("video");
+  $("avatarWho").textContent = `${entry.who} · in ASL`;
+  tile.hidden = false;
+  tile.classList.add("loading");
+  try {
+    video.src = await signVideo(entry.text);
+    if (n !== signSeq) return;
+    tile.classList.remove("loading");
+    const ended = new Promise((r) => { video.onended = r; video.onerror = r; });
+    await video.play();
+    await ended;
+    await new Promise((r) => setTimeout(r, 800));
+  } catch {
+    if (n === signSeq) status("Couldn't sign that line. Try again.");
+  }
+  if (n === signSeq) stopSigning();
+}
+function stopSigning() {
+  signSeq++;
+  $("avatar").hidden = true;
+  $("avatar").classList.remove("loading");
+  $("avatar").querySelector("video").pause();
 }
 
 function finish(id, mode, text, confidence) {
@@ -981,6 +1022,7 @@ function applyOriginals(segments) {
 }
 
 async function endMeeting() {
+  stopSigning();
   const wasSigning = signing;
   if (wasSigning) toggleSigning();
   typingRow(false);

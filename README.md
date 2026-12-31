@@ -7,6 +7,7 @@ Live: https://ogmo-signnotes.vercel.app — no account needed. No camera or sign
 ## What it does
 
 - Signing → live captions (Sign-Speak IRIS 5 sign language recognition over WebRTC) → spoken aloud (Sign-Speak TTS).
+- Speech → signed by a Sign-Speak avatar (sign language generation) on request with "Sign it".
 - Speech → live captions (Sign-Speak ASR), with the original language shown for Spanish, French and German speakers.
 - Hands-free mode with Sign Activity Detection; manual Sign button as fallback.
 - QR code guest view: others follow the captions on their phones.
@@ -19,6 +20,7 @@ Static `index.html` + `app.js` + `style.css`, no build step. Serverless routes o
 | Route | Job |
 |---|---|
 | `api/session.js` | Mints a one-session Sign-Speak realtime client secret (sign recognition + speech recognition). API keys never reach the browser. |
+| `api/sign.js` | Sign-Speak sign language generation: turns a spoken line into an avatar signing video. |
 | `api/speak.js` | Sign-Speak text-to-speech for signed lines. |
 | `api/transcribe.js` | Original-language text for spoken lines (Deepgram nova-3, Groq Whisper fallback). |
 | `api/languages.js` | Names the language of each original-language line. |

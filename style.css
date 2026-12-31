@@ -945,3 +945,14 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .cam.sample video { visibility: hidden; }
 /* "Check": a signed line whose "not", number or date changed while it was read. */
 .feed .head .check { display: inline-block; padding: 1px 8px; border-radius: 99px; font: 600 11px/1.6 var(--sans, inherit); letter-spacing: .02em; color: var(--brick); background: color-mix(in srgb, var(--brick) 12%, transparent); border: 1px solid color-mix(in srgb, var(--brick) 35%, transparent); cursor: help; }
+
+/* round 37: Sign-Speak avatar signs spoken lines */
+.cam .avatar { position: absolute; top: 8px; right: 8px; width: 46%; border-radius: 12px; overflow: hidden; background: #111; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.cam.sample .avatar { inset: 0; width: auto; border-radius: 0; box-shadow: none; }
+.cam .avatar video { visibility: visible; transform: none; object-fit: contain; aspect-ratio: 4 / 3; }
+.cam .avatar.loading video { visibility: hidden; }
+.cam .avatar.loading::after { content: "Signing…"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; animation: fadeIn .2s; }
+.avatar-who { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+.sign-it { margin-left: 8px; padding: 1px 9px; border: 0; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: transparent; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.sign-it:hover { background: rgba(0,0,0,.05); }
+li.interim .sign-it, #review .sign-it { display: none; }
