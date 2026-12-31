@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules
+dev.js
+CLAUDE.md
+HANDOFF.md
+SUBMISSION.md
+DEMO_SCRIPT.md

@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+!.env.example
+.vercel
+.claude
+.DS_Store
+# private working notes, not for the repo
+CLAUDE.md
+HANDOFF.md
+SUBMISSION.md
+DEMO_SCRIPT.md
+research/

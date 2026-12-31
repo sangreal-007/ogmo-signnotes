@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ogmo SignNotes: meetings where ASL and voice are equal</title>
+  <link rel="icon" href="/logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="window">
+    <header class="topbar">
+      <button class="brand" id="homeLink" aria-label="Ogmo SignNotes home"><img src="/logo.png" alt="" class="logo"> Ogmo <span class="brand-sub">SignNotes</span></button>
+      <span class="top-title" id="topTitle"></span>
+      <span class="top-actions">
+        <!-- Live -->
+        <button class="tb tinted" id="inviteBtn" data-view="live"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2.6"/><path d="M1.5 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4z"/><path d="M13 4.5v4M11 6.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>Invite</button>
+        <!-- Review -->
+        <button class="tb" id="shareMenuBtn" data-view="review" popovertarget="shareMenu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 5.2 4.3l.9.9L7.4 3.9V10h1.2V3.9l1.3 1.3.9-.9z"/><path d="M3.5 7v6.5h9V7h-2V5.8h3.2v8.9H2.3V5.8h3.2V7z"/></svg>Export</button>
+        <button class="tb icon" id="moreMenuBtn" data-view="review" popovertarget="moreMenu" aria-label="More"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.5" cy="8" r="1.4"/></svg></button>
+        <!-- Home -->
+        <button class="tb" id="howBtn" data-view="home">How it works</button>
+        <!-- Everywhere -->
+        <button class="tb icon" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" class="gear"><circle cx="12" cy="12" r="8.4" stroke-width="3" stroke-dasharray="3.3 3.3" /><circle cx="12" cy="12" r="5.6" stroke-width="2.4" /></svg></button>
+      </span>
+    </header>
+
+    <!-- Home dashboard -->
+    <main id="home" class="home" hidden>
+      <section class="hero-card">
+        <div class="hero-text">
+          <p class="eyebrow" id="greeting">Good day</p>
+          <h1 id="heroTitle">Sign and talk in one conversation.</h1>
+          <div class="stats" id="stats" aria-label="Your stats"></div>
+          <div class="start-actions">
+            <button class="btn primary big new-btn" id="newMeetingBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v5.25H14v1.5H8.75V14h-1.5V8.75H2v-1.5h5.25z"/></svg>New Meeting</button>
+            <button class="btn big sample-btn" id="sampleBtn" aria-description="Plays a recorded clinic check-in. No camera or signing needed.">▶ Try a Sample Meeting</button>
+          </div>
+        </div>
+        <div class="todo-card">
+          <p class="todo-title">Action Items</p>
+          <ul id="todoList"></ul>
+          <p class="todo-empty" id="todoEmpty">No open action items.</p>
+        </div>
+      </section>
+      <section>
+        <div class="list-bar">
+          <h2 class="section-title">Meetings</h2>
+          <label class="search-wrap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.4 10.4 3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" id="search" class="search" placeholder="Search" aria-label="Search meetings"></label>
+          <button class="tb" id="selectBtn">Select</button>
+        </div>
+        <div class="bulk-bar" id="bulkBar" hidden>
+          <button class="btn link" id="bulkAll">Select All</button>
+          <span id="bulkCount">Select Items</span>
+          <button class="tb icon" id="bulkDownload" aria-label="Download selected" title="Download"><svg viewBox="0 0 16 16"><path d="M7.4 1.5h1.2v7.6l2.3-2.3.9.9L8 11.5 4.2 7.7l.9-.9 2.3 2.3z"/><path d="M2.5 10.5h1.2v2.8h8.6v-2.8h1.2v4H2.5z"/></svg></button>
+          <button class="tb icon danger" id="bulkDelete" aria-label="Delete selected" title="Delete"><svg viewBox="0 0 16 16"><path d="M6 1.5h4l.5 1.2H14v1.2H2V2.7h3.5zM3.3 5h9.4l-.7 9.5H4z"/></svg></button>
+        </div>
+        <div id="meetingList"></div>
+        <p class="empty" id="emptyState">No meetings yet. Press New Meeting to start one.</p>
+      </section>
+    </main>
+
+    <!-- Live meeting: the conversation is the main view -->
+    <main id="live" class="live" hidden>
+      <section class="stage" id="stage">
+        <ol id="feed" class="feed" aria-live="polite" aria-label="Live conversation"></ol>
+        <p class="feed-empty" id="feedEmpty"><em>Listening…</em><small>Start signing or talking. Keep only the signer in the camera view.</small></p>
+      </section>
+      <figure class="cam bl" id="camTile">
+        <video id="selfView" autoplay muted playsinline aria-label="Your camera"></video>
+        <div class="cam-off" id="camOff" hidden>Signing paused</div>
+        <span class="one-signer" role="status">Only one person in the camera, please</span>
+        <figcaption><span class="ind" id="signInd"><span class="glyph" aria-hidden="true">✋</span> <span id="signIndText">Signing</span></span></figcaption>
+        <span class="cam-resize" id="camResize" aria-hidden="true"></span>
+      </figure>
+      <div class="wrapping" id="wrapping" hidden>
+        <div class="wrap-card">
+          <div><p class="wrap-title" id="wrapStep">Writing your notes…</p><p class="muted">Usually takes a few seconds</p></div>
+          <div class="wrap-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <button class="jump" id="jumpBtn" hidden>↓ Latest</button>
+      <p id="status" class="status" role="status"></p>
+      <div class="pill" id="pill">
+        <span class="ind" id="micInd" title="Listening"><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <span class="timer" id="timer">0:00</span>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="signBtn" class="btn" hidden aria-pressed="false" title="Shortcut: Space">Sign</button>
+        <button id="camBtn" class="btn ctl" title="Stop reading signs; speech keeps going"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.2 1.8a.9.9 0 0 1 1.8 0v5h.6V2.6a.9.9 0 0 1 1.8 0v4.2h.6V4.2a.9.9 0 0 1 1.8 0v5.6c0 2.7-2 4.7-4.6 4.7-1.6 0-2.8-.7-3.7-2L3 9.6a.9.9 0 0 1 1.4-1.1l1.4 1.4V3a.9.9 0 0 1 1.8 0v3.8z"/></svg><span>Pause Signing</span></button>
+        <button id="pauseBtn" class="btn ctl" title="Pause signing and speech"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10" rx="1"/><rect x="9.4" y="3" width="2.6" height="10" rx="1"/></svg><span>Pause</span></button>
+        <button id="textBtn" class="btn round" popovertarget="textPop" aria-label="Text options" title="Text size">Aa</button>
+        <button id="endBtn" class="btn danger-fill">End</button>
+      </div>
+    </main>
+
+    <!-- Review: notes first, transcript beside -->
+    <main id="review" class="review" hidden>
+      <article class="doc">
+        <div class="doc-head"><p class="meta" id="meta"></p>
+        <button class="btn edit-btn" id="editBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m11.3 1.8 2.9 2.9-8.6 8.6H2.7v-2.9z"/></svg><span>Edit</span></button></div>
+        <div class="title-line"><h1 id="docTitle" class="doc-title" spellcheck="true">Untitled Meeting</h1><button class="pen" id="titlePen" type="button" aria-label="Rename meeting" title="Rename"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m11.3 1.8 2.9 2.9-8.6 8.6H2.7v-2.9z"/></svg></button></div>
+        <nav class="tabs" id="reviewTabs" role="tablist" aria-label="Meeting">
+          <button type="button" role="tab" data-tab="summary" aria-selected="true"><span aria-hidden="true">✦</span> Summary</button>
+          <button type="button" role="tab" data-tab="transcript" aria-selected="false"><span class="tab-wave" aria-hidden="true"><i></i><i></i><i></i></span> Transcript</button>
+        </nav>
+        <div class="tab-strip"><span id="stripInfo"></span><button class="tb icon" id="stripCopy" type="button" aria-label="Copy" title="Copy"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
+        <aside class="rail" aria-label="Transcript">
+        <p class="rail-title">Transcript</p>
+        <section class="speaker-names" id="speakerNames" hidden>
+          <p class="group-label">Speaker Labels</p>
+          <div class="group" id="speakerRows"></div>
+        </section>
+        <ol id="transcript" class="feed compact"></ol>
+      </aside>
+        <div id="notes" class="notes" spellcheck="true"></div>
+        <form class="ai-box" id="aiForm">
+          <span class="spark" aria-hidden="true">✦</span>
+          <input id="aiInput" placeholder="Change the notes or fix a mistake, e.g. “the meeting is at 3 PM, not 2”" autocomplete="off" aria-label="Ask AI to change the notes">
+          <button class="ai-send" id="aiSend" aria-label="Apply change"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 3.5 7l.9.9 3-3V13.5h1.2V4.9l3 3 .9-.9z"/></svg></button>
+        </form>
+      </article>
+    </main>
+
+    <!-- Guest view (opened from the QR code) -->
+    <main id="join" class="live guest" hidden>
+      <section class="stage">
+        <p class="guest-banner" id="guestBanner" data-state="waiting">Connecting…</p>
+        <section id="guestEnd" class="guest-end" hidden>
+          <h1 id="guestTitle" class="doc-title"></h1>
+          <div id="guestNotes" class="notes"></div>
+          <div class="guest-actions">
+            <button class="btn" id="guestNotesBtn">Download Notes</button>
+            <button class="btn" id="guestTranscriptBtn">Download Transcript</button>
+          </div>
+        </section>
+        <h2 class="section-title" id="guestTranscriptTitle" hidden>Transcript</h2>
+        <ol id="guestFeed" class="feed" aria-live="polite" aria-label="Live conversation"></ol>
+        <p class="feed-empty" id="guestEmpty">Waiting for the conversation to start…</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" class="toast-btn">Undo</button></div>
+
+  <!-- Menus (review toolbar) -->
+  <div id="shareMenu" class="menu" popover>
+    <button id="copyBtn">Copy Notes</button>
+    <button id="downloadBtn">Download Notes</button>
+    <button id="transcriptBtn">Download Transcript</button>
+  </div>
+  <div id="rowMenu" class="menu" popover>
+    <button id="renameMeetingBtn">Rename</button>
+    <button id="rowDeleteBtn" class="destructive">Delete Meeting…</button>
+  </div>
+  <div id="moreMenu" class="menu" popover>
+    <button id="deleteMeetingBtn" class="destructive">Delete Meeting…</button>
+  </div>
+
+  <!-- Text options: small popover above the meeting controls -->
+  <div id="textPop" class="menu text-pop" popover>
+    <div class="row">
+      <span>Text Size</span>
+      <div class="segmented" role="radiogroup" aria-label="Text size" id="sizeControl">
+        <button role="radio" data-size="s" aria-label="Small">A</button>
+        <button role="radio" data-size="m" aria-label="Medium">A</button>
+        <button role="radio" data-size="l" aria-label="Large">A</button>
+        <button role="radio" data-size="xl" aria-label="Extra large">A</button>
+      </div>
+    </div>
+    <label class="row"><span>Show Original Language</span><input type="checkbox" class="switch" id="popOriginal"></label>
+    <label class="row"><span>Read Signing Aloud</span><input type="checkbox" class="switch" id="popVoiceOut"></label>
+  </div>
+
+  <!-- Invite sheet -->
+  <dialog id="shareSheet" class="sheet">
+    <h2>Invite People</h2>
+    <p class="muted">Scan to follow the live conversation on any phone or laptop. When the meeting ends, the same link shows the notes and transcript.</p>
+    <div class="qr" id="qr"></div>
+    <p class="fineprint">🔒 Private link. Only people you share it with can watch.</p>
+    <form method="dialog" class="sheet-actions"><button type="button" class="btn" id="copyLinkBtn">Copy Link</button><button class="btn primary">Done</button></form>
+  </dialog>
+
+  <!-- Confirm before ending -->
+  <dialog id="endSheet" class="sheet alert">
+    <form method="dialog" id="endForm">
+      <h2>End this meeting?</h2>
+      <p class="muted">Signing and speech stop, and your notes are written.</p>
+      <div class="sheet-actions"><button class="btn" value="cancel" autofocus>Keep Going</button><button class="btn danger-fill" value="end">End Meeting</button></div>
+    </form>
+  </dialog>
+
+  <!-- Intro: first visit, or "How it works" -->
+  <dialog id="intro" class="sheet intro">
+    <form method="dialog" id="introForm">
+      <div class="intro-step" data-step="0">
+        <div class="demo demo-sign">
+          <div class="demo-cam"><span class="hand">👋</span><span class="demo-chip">Signing</span></div>
+          <div class="demo-line"><b>Daria</b><span class="type">Hi, I'm here for my eleven o'clock.</span></div>
+        </div>
+        <h2>Signing becomes captions</h2>
+        <p class="muted">ASL from the camera turns into live captions, and can be read aloud.</p>
+      </div>
+      <div class="intro-step" data-step="1">
+        <div class="demo demo-speak">
+          <div class="demo-mic"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="demo-line"><b>Speaker</b><span class="type">Do you have your insurance card?</span></div>
+        </div>
+        <h2>Speech becomes captions</h2>
+        <p class="muted">What people say shows up as captions in the same conversation.</p>
+      </div>
+      <div class="intro-step" data-step="2">
+        <div class="demo demo-translate">
+          <div class="langs"><span>Español</span><span>Русский</span><span>Français</span><span>Deutsch</span></div>
+          <div class="demo-toggle"><span>Translate to English</span><i class="on"></i></div>
+        </div>
+        <h2>Turn on translation</h2>
+        <p class="muted">Spanish, Russian, French or German: the original shows above the English as people talk.</p>
+      </div>
+      <div class="intro-step" data-step="3">
+        <div class="demo demo-invite">
+          <div class="mini-qr"><i></i><i></i><i></i><i></i></div>
+          <div class="phone"><span></span><span></span><span></span></div>
+        </div>
+        <h2>Invite people to follow along</h2>
+        <p class="muted">Guests scan a QR code and read the live conversation on their phone. No app needed.</p>
+      </div>
+      <div class="intro-step" data-step="4">
+        <div class="demo demo-notes">
+          <div class="demo-doc">
+            <b>Appointment Check-In</b>
+            <p>Summary</p><span>Daria checked in for 11:00.</span><span>Insurance card was requested.</span>
+            <p>Action items</p><span class="task"><i></i>Bring a photo ID</span>
+          </div>
+        </div>
+        <h2>After the meeting, notes are ready</h2>
+        <p class="muted">You get a summary, decisions and action items, written from the whole conversation.</p>
+      </div>
+      <div class="intro-step" data-step="5">
+        <div class="demo demo-speakers">
+          <div class="spk"><span class="a">Speaker 1</span><span class="b">Carmen</span></div>
+          <div class="spk"><span class="a">Speaker 2</span><span class="b">Alex</span></div>
+        </div>
+        <h2>Then label the speakers</h2>
+        <p class="muted">Voices are told apart after the meeting. Name each one once and the whole transcript updates.</p>
+      </div>
+      <div class="intro-step" data-step="6">
+        <div class="demo demo-you"><img src="/logo.png" alt=""></div>
+        <h2>What's your name?</h2>
+        <p class="muted">You're the signer on this Mac. Your name labels your signed captions.</p>
+        <input id="firstName" class="title-input small" placeholder="Your name" autocomplete="given-name">
+      </div>
+      <div class="intro-nav">
+        <button type="button" class="btn link" id="introSkip">Skip</button>
+        <div class="dots-nav" id="introDots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button type="button" class="btn primary" id="introNext">Next</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings: a sheet centered in the window -->
+  <dialog id="settingsSheet" class="sheet settings">
+    <div class="settings-head"><form method="dialog"><button class="btn link back">‹ Back</button></form><h2>Settings</h2></div>
+    <p class="group-label">Signing</p>
+    <div class="group">
+      <div class="row"><i class="ico" style="background:#5856d6"><svg viewBox="0 0 16 16"><path d="M5 8V3.5a1 1 0 0 1 2 0V7h.3V2.5a1 1 0 0 1 2 0V7h.3V3.5a1 1 0 0 1 2 0V9c0 3-1.7 5-4.3 5-1.8 0-2.8-.9-3.6-2.3L2.6 9.3a1 1 0 0 1 1.7-1z"/></svg></i>
+        <span class="row-label">Start Signing<small id="signModeHint"></small></span>
+        <div class="segmented" role="radiogroup" aria-label="How signing starts" id="signModeControl">
+          <button role="radio" data-mode="auto">Auto</button>
+          <button role="radio" data-mode="tap">Tap</button>
+        </div>
+      </div>
+      <label class="row"><i class="ico" style="background:#ff9500"><svg viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.7a6 6 0 0 1 0 8.6" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></i><span class="row-label">Read Signing Aloud</span><input type="checkbox" class="switch" id="voiceOut"></label>
+      <div class="row" id="voiceRow"><i class="ico" style="background:#ff2d55"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4z"/></svg></i>
+        <span class="row-label">Voice</span>
+        <div class="segmented" role="radiogroup" aria-label="Voice" id="voiceControl">
+          <button role="radio" data-voice="female">Female</button>
+          <button role="radio" data-voice="male">Male</button>
+        </div>
+      </div>
+    </div>
+    <p class="group-label">Translation</p>
+    <div class="group">
+      <label class="row"><i class="ico" style="background:#007aff"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M2.6 8h10.8M8 2.4c-2 2.8-2 8.4 0 11.2M8 2.4c2 2.8 2 8.4 0 11.2" fill="none" stroke="#fff" stroke-width="1.3"/></svg></i><span class="row-label">Show Original Language</span><input type="checkbox" class="switch" id="keepOriginal"></label>
+      <div class="row" hidden><i class="ico" style="background:#5ac8fa"><svg viewBox="0 0 16 16"><path d="M2 3.5h7v1.2H6.4C6 6.6 5.2 8 4 9.2c.6.4 1.3.8 2 1l-.4 1.2c-.9-.3-1.7-.8-2.5-1.3-.8.6-1.7 1-2.6 1.3L.1 10.2c.8-.3 1.5-.6 2.2-1.1C1.6 8.3 1 7.4.7 6.4h1.3c.3.7.7 1.3 1.2 1.9.8-.9 1.4-2 1.7-3.6H2z" transform="translate(1 0)"/><path d="m10.8 6.5 3.2 8h-1.3l-.8-2H8.7l-.8 2H6.6l3.2-8zm-1.6 4.8h2.5l-1.2-3.2z"/></svg></i>
+        <span class="row-label">Spoken Language</span>
+        <select id="otherLang" class="row-select" aria-label="Other language people speak">
+          <option value="es">Spanish</option><option value="ru">Russian</option><option value="fr">French</option><option value="de">German</option>
+        </select>
+      </div>
+    </div>
+    <p class="group-foot">Spanish, Russian, French and German are recognized on their own and shown above the English.</p>
+    <p class="group-label">You</p>
+    <div class="group">
+      <label class="row"><i class="ico" style="background:#34c759"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-3 2.9-4.6 5.5-4.6s4.9 1.6 5.5 4.6z"/></svg></i><span class="row-label">Name</span><input id="hostName" class="row-input" autocomplete="off" placeholder="Your name"></label>
+    </div>
+    <p class="group-foot">Labels your signed captions. Mentions of your name are bold.</p>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
