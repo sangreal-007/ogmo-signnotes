@@ -882,11 +882,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 
 /* ===== round 30: original above English + typing dots, plain speaker labels, grainy Ogmo buttons ===== */
 .feed .orig { margin: 2px 0 6px; }
-.feed .orig.pending { display: inline-flex; gap: 4px; padding: 6px 10px; border-left-color: color-mix(in srgb, var(--ogmo) 35%, transparent); }
-.feed .orig.pending i { width: 6px; height: 6px; border-radius: 50%; background: var(--ogmo); opacity: .3; animation: dot 1.1s ease-in-out infinite; }
-.feed .orig.pending i:nth-child(2) { animation-delay: .15s; } .feed .orig.pending i:nth-child(3) { animation-delay: .3s; }
 @keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .feed .orig.pending i { animation: none; opacity: .6; } }
 
 /* speaker labels: name in its color, then a plain underlined field (no pill) */
 .speaker-names .row { background: none !important; padding: 2px 0 !important; border-radius: 0; gap: 10px; }
@@ -914,7 +910,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .wrap-art i:nth-child(3n+1) { background: var(--ogmo) !important; } .wrap-art i:nth-child(5) { background: var(--cream) !important; } .wrap-art i:nth-child(7) { background: var(--ogmo-deep) !important; }
 
 /* ===== round 31: dots on their own line, solid End, title pen next to the title ===== */
-.feed .orig.pending { display: flex; width: fit-content; }
 #endBtn { background: var(--brick) !important; background-image: var(--grain) !important; background-blend-mode: overlay; color: #fff !important; }
 #endBtn::before { background: #fff !important; }
 #endBtn:hover { filter: brightness(1.08); }

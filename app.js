@@ -385,7 +385,6 @@ function lineNode(entry, { editable, deletable }) {
   if (entry.mode === "asl" && (editable || deletable)) head.append(el("button", { className: "pen line-pen", type: "button", title: "Fix what was signed", ariaLabel: `Edit ${entry.who}'s signed line`, innerHTML: PEN, onclick: () => editLine(li, entry) }));
   li.append(head);
   if (entry.original) li.append(el("span", { className: "orig" }, el("b", { className: "lang", textContent: entry.lang || "Original" }), entry.original));
-  else if (entry.origPending) li.append(el("span", { className: "orig pending", ariaLabel: "Transcribing original language" }, el("i"), el("i"), el("i")));
   const text = el("span", { className: "text" });
   setText(text, entry);
   li.append(text);
@@ -578,9 +577,8 @@ async function sampleMeeting() {
     indicator("signInd", false);
     if (original) {
       const entry = m.lines.find((l) => l.id === id), redraw = () => { const li = lineNode(entry, { editable: true }); nodes.get(id)?.replaceWith(li); nodes.set(id, li); group($("feed")); };
-      entry.origPending = true; redraw();
       await wait(1300);
-      delete entry.origPending; entry.original = original; entry.lang = lang; redraw();
+      entry.original = original; entry.lang = lang; redraw();
     }
     if (mode === "asl") await wait(2200); // time for the signed line to be read aloud
   }
@@ -949,7 +947,6 @@ async function liveOriginal(entry) {
     const old = nodes.get(l.id);
     if (old?.isConnected && !old.contains(document.activeElement)) { const li = lineNode(l, { editable: true }); old.replaceWith(li); nodes.set(l.id, li); }
   };
-  entry.origPending = true; redraw(entry); // dots while the original is being transcribed
   await new Promise((r) => setTimeout(r, 500)); // let the last half second arrive
   try {
     const prev = meeting.lines.filter((l) => l.original).map((l) => l.original).join(" ").slice(-200);
@@ -958,7 +955,7 @@ async function liveOriginal(entry) {
     const heard = await res.json();
     if (run === myRun && run.ids.length > ids.length) return; // a newer line of this sentence will carry it
     const original = heard.segments.map((x) => x.text).join(" ").trim();
-    if (heard.name && (heard.language === "en" || heard.confidence < 0.8)) return; // English or unsure: show nothing
+    if (heard.name && heard.language === "en") return; // English: show nothing
     const o = words(original), e = words(english);
     if (!o.size || [...o].filter((w) => e.has(w)).length / o.size > 0.5) return; // English: nothing to add
     const languages = heard.name ? [heard.name] // Deepgram names the language itself
@@ -967,14 +964,11 @@ async function liveOriginal(entry) {
     for (const l of runLines) {
       l.original = l === entry ? original : "";
       l.lang = l === entry ? languages?.[0] || "" : "";
-      delete l.origPending;
       redraw(l);
       publish({ type: "line", entry: l });
     }
     group($("feed"));
-  } catch {} finally {
-    if (entry.origPending) { delete entry.origPending; redraw(entry); group($("feed")); }
-  }
+  } catch {}
 }
 
 // Warn only when more than one person is in the camera: MediaPipe face detector in the browser, about once a second.

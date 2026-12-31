@@ -13,7 +13,10 @@ export async function POST(request) {
 
   if (process.env.DEEPGRAM_API_KEY) {
     // One line: English or one of the supported languages (Spanish, Russian, French, German), never open-ended detection.
-    const langs = wav ? "detect_language=en&detect_language=es&detect_language=ru&detect_language=fr&detect_language=de" : "language=multi";
+    // A line is either English or the language picked in Settings: a two-way choice is far more reliable on short clips.
+    const other = NAMES[request.headers.get("x-lang")] ? request.headers.get("x-lang") : null;
+    const langs = !wav ? "language=multi" : other && other !== "en" ? `detect_language=en&detect_language=${other}`
+      : "detect_language=en&detect_language=es&detect_language=ru&detect_language=fr&detect_language=de";
     const res = await fetch(`https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true&utterances=true&${langs}`, {
       method: "POST",
       headers: { Authorization: `Token ${process.env.DEEPGRAM_API_KEY}`, "Content-Type": wav ? "audio/wav" : "audio/webm" },
