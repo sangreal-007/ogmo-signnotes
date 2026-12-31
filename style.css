@@ -3,7 +3,7 @@
   color-scheme: light dark;
   --bg: #f5f5f7; --window: #ffffff; --rail: #f9f9fb; --cell: #ffffff;
   --fill: rgba(118,118,128,.12); --fill-2: rgba(118,118,128,.08);
-  --label: #1d1d1f; --label-2: rgba(60,60,67,.62); --label-3: rgba(60,60,67,.34);
+  --label: #1d1d1f; --label-2: rgba(60,60,67,.76); --label-3: rgba(60,60,67,.34);
   --sep: rgba(60,60,67,.13);
   --blue: #007aff; --blue-bg: rgba(0,122,255,.1); --red: #ff3b30; --red-text: #d70015;
   --asl: #5856d6; --asl-bg: rgba(88,86,214,.12);
@@ -133,7 +133,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .who { font-size: max(14px, calc(var(--conv) * .62)); font-weight: 600; padding: 0; border: none; appearance: none; background: none; color: var(--c); }
 select.who { cursor: pointer; field-sizing: content; }
 select.who:hover { text-decoration: underline; }
-.time { margin-left: auto; font-size: max(12px, calc(var(--conv) * .5)); color: var(--label-3); font-variant-numeric: tabular-nums; }
+.time { margin-left: auto; font-size: max(12px, calc(var(--conv) * .5)); color: var(--label-2); font-variant-numeric: tabular-nums; }
 .feed li.interim { --c: var(--label); --cb: var(--label); }
 .feed mark { background: rgba(255,214,10,.28); color: inherit; border-radius: 3px; padding: 0 2px; }
 .feed .text { display: block; font-size: var(--conv); line-height: 1.38; letter-spacing: -.012em; outline: none; border-radius: 6px; transition: color .3s; }
@@ -653,7 +653,7 @@ body { background: radial-gradient(1100px 700px at 0% 0%, rgba(255,229,168,.75),
 :root {
   --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
   --paper: #fbfaf7; --paper-2: #f3f1ec; --ink: #1a1a1a;
-  --lav: #f3e8fc; --lav-ink: #8a5cc4; --spk: #a2672b;
+  --lav: #f3e8fc; --lav-ink: #8a5cc4; --spk: #935e27;
 }
 @media (prefers-color-scheme: dark) {
   :root { --paper: #1a1918; --paper-2: #262422; --ink: #f3f1ec; --lav: rgba(170,130,235,.18); --lav-ink: #c9aaf5; --spk: #e0a56a; }
@@ -778,7 +778,7 @@ h1, h2, .doc-title { font-family: var(--serif); font-weight: 500; letter-spacing
 /* ===== round 23: grainy paper (Mix & Match / Gasto recipe) in Ogmo colors, fewer boxes ===== */
 :root {
   --cream: #ffe5a8; --paper: #f2ede3; --paper-2: #e9e3d6; --ink: #2b2a30;
-  --lav: color-mix(in srgb, var(--ogmo) 16%, transparent); --lav-ink: var(--ogmo-deep); --spk: #a2672b;
+  --lav: color-mix(in srgb, var(--ogmo) 16%, transparent); --lav-ink: var(--ogmo-deep); --spk: #935e27;
   --line: rgba(43, 42, 48, .12);
 }
 @media (prefers-color-scheme: dark) {
@@ -956,3 +956,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 
 /* round 38: accessibility — these inputs set outline:none, which hid the keyboard focus ring */
 :is(.search, .ai-box input, .row-input, .row-select, .title-input):focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 1px; }
+
+/* round 39: text contrast to 4.5:1 (Daria approved darkening) */
+#greeting { color: #6462a7; }

@@ -265,7 +265,7 @@ function refreshMentions() {
 // Apple system colors: accessible text shade + vivid bar.
 // The signer is always Ogmo purple; voices get the other colors, so the two never match even with the same name.
 const SIGNER_COLOR = ["#2e2a7a", "#6c69b4"];
-const PERSON_COLORS = [["#a2672b", "#d08a45"], ["#248a3d", "#34c759"], ["#0062cc", "#0a84ff"], ["#008299", "#30b0c7"], ["#b5523b", "#e2673f"], ["#00796b", "#00c7be"]];
+const PERSON_COLORS = [["#935e27", "#d08a45"], ["#207936", "#34c759"], ["#0062cc", "#0a84ff"], ["#00758a", "#30b0c7"], ["#ac4e38", "#e2673f"], ["#00796b", "#00c7be"]];
 function paint(node, name, mode = "voice") {
   const [c, cb] = mode === "asl" ? SIGNER_COLOR : colorFor(name);
   node.style.setProperty("--c", c);
