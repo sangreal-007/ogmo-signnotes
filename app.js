@@ -492,12 +492,22 @@ async function sampleMeeting() {
     if (!alive()) return;
     const id = `sample-${m.id}-${i}`, words = (draft || text).split(" ");
     m.names[mode] = who;
-    let signed;
-    if (mode === "asl") { indicator("signInd", true); signed = signIt({ who, text, clip: clip(text) }, { label: `${who} · sample signer (avatar)`, keep: true }); typingRow(true); await wait(1400); typingRow(false); }
+    let signed, step = mode === "asl" ? 260 : 170;
+    if (mode === "asl") {
+      // Words appear while the avatar signs and end when its hands do.
+      let seconds;
+      indicator("signInd", true);
+      typingRow(true);
+      signed = signIt({ who, text, clip: clip(text) }, { label: `${who} · sample signer (avatar)`, keep: true, onStart: (s) => (seconds = s) });
+      for (let t = 0; seconds == null && t < 80; t++) await wait(50);
+      await wait(600); // recognition lags the signer a little
+      typingRow(false);
+      if (seconds) step = Math.max(120, (seconds * 1000 - 600) / words.length);
+    }
     for (let n = 1; n <= words.length; n++) {
       if (!alive()) return;
       upsert(id, mode, words.slice(0, n).join(" "), false);
-      await wait(mode === "asl" ? 260 : 170);
+      await wait(step);
     }
     if (draft) await wait(700);
     if (signed) await Promise.race([signed, wait(15000)]); // the line is final once the signer stops
@@ -639,8 +649,11 @@ function meaningFlipped(drafts, final) {
 // made once with Sign-Speak sign generation (api/sign.js, scripts/sample-clips.mjs) and ship with the
 // app, so the sample starts instantly and costs no credits per visitor.
 let signSeq = 0;
+// Sign-Speak clips are fast and start/end mid-sign, so play them a little slower and dim the last frame.
+const SIGN_RATE = 0.8;
 // keep: leave the avatar's last frame up (the sample meeting's signer stays "on camera").
-async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } = {}) {
+// onStart(seconds): called when the clip starts playing, with how long it will play.
+async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false, onStart } = {}) {
   const n = ++signSeq, tile = $("avatar"), video = tile.querySelector("video");
   $("avatarWho").textContent = label;
   tile.hidden = false;
@@ -650,11 +663,13 @@ async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } 
     // Wait for the whole clip (under 1 MB) so playback doesn't stutter.
     await new Promise((r) => { video.oncanplaythrough = r; video.onerror = r; setTimeout(r, 4000); });
     if (n !== signSeq) return;
-    tile.classList.remove("loading");
+    tile.classList.remove("loading", "rest");
     const ended = new Promise((r) => { video.onended = r; video.onerror = r; });
+    video.playbackRate = SIGN_RATE;
     await video.play();
+    onStart?.(video.duration / SIGN_RATE);
     await ended;
-    if (keep) return;
+    if (keep) return tile.classList.add("rest");
     await new Promise((r) => setTimeout(r, 800));
   } catch {
     if (n === signSeq) status("Couldn't sign that line. Try again.");
@@ -664,7 +679,7 @@ async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } 
 function stopSigning() {
   signSeq++;
   $("avatar").hidden = true;
-  $("avatar").classList.remove("loading");
+  $("avatar").classList.remove("loading", "rest");
   $("avatar").querySelector("video").pause();
 }
 
