@@ -58,38 +58,51 @@ const storeMeetings = (all) => localStorage.setItem("signnotes.meetings", JSON.s
 // A finished meeting waiting on first visit, so the home and review screens have something to show.
 const WELCOME_LINES = [
   ["voice", "Daria", "Hi, I'm Daria. Welcome to Ogmo SignNotes, and thanks for stopping by."],
-  ["voice", "Daria", "I'm an alumna of the Apple Academy and the Apple Entrepreneurship Institute, a huge tech enthusiast and an accessibility advocate."],
-  ["asl", "Sam", "Why did you build this?"],
-  ["voice", "Daria", "I love what Sign-Speak is doing, and it resonates with me. A Deaf person should be able to sign in a meeting and be understood, not only read captions."],
-  ["voice", "Daria", "I joined the IRIS 5 Hackathon on its last day and still wanted to take part, so I built SignNotes on December 30, in about 24 hours."],
-  ["asl", "Sam", "How do I try it?"],
-  ["voice", "Daria", "Press Try a Sample Meeting to watch a team meeting with signing, speech and Spanish. Or press New Meeting and sign to your camera."],
-  ["voice", "Daria", "When a meeting ends, you get notes like these, action items and a transcript with every speaker named. Enjoy!"],
+  ["voice", "Daria", "A bit about me: I'm an alumna of the Apple Academy and the Apple Entrepreneurship Institute, a huge tech enthusiast and an accessibility advocate."],
+  ["asl", "Sam", "What is Ogmo?"],
+  ["voice", "Daria", "Ogmo is the app I'm building: live captions and notes for Deaf and hard of hearing students in academies and universities."],
+  ["voice", "Daria", "So much of class happens out loud: the lecture, the questions, the side comments. I want accessible notes to be as natural a part of the room as the whiteboard."],
+  ["asl", "Sam", "Why does it matter to you?"],
+  ["voice", "Daria", "It's all inspired by my cousin. We grew up together, and I saw first-hand how much gets lost when everyone in the room just talks."],
+  ["voice", "Daria", "Ogmo already turns speech into captions and notes. What was missing was the other direction: the Deaf student's own voice, in ASL."],
+  ["voice", "Daria", "That's why Sign-Speak caught my attention. I love what they're doing, and it really resonates with me."],
+  ["voice", "Daria", "I decided to join the IRIS 5 Hackathon just two days before the deadline, and I still wanted to submit. SignNotes is what I built in those two days."],
+  ["asl", "Sam", "What can it do?"],
+  ["voice", "Daria", "Signing becomes captions and is read aloud. Speech becomes captions, with the original language shown. Guests follow on their phones, and afterwards everyone gets the same notes."],
+  ["voice", "Daria", "Next, I'm bringing this back into Ogmo for the classroom: lectures, study groups and office hours."],
+  ["voice", "Daria", "Press Try a Sample Meeting to see it in action, or New Meeting to sign to your camera. Enjoy, and thank you!"],
 ];
 const WELCOME = {
-  id: "welcome", title: "Welcome · Hello from Daria", date: "2026-12-30T21:00:00.000Z", duration: 64,
+  id: "welcome", title: "Welcome · Hello from Daria", date: "2026-12-30T21:00:00.000Z", duration: 150,
   participants: ["Daria", "Sam"], names: { asl: "Sam", voice: "Daria" },
-  lines: WELCOME_LINES.map(([mode, who, text], i) => ({ id: `welcome-${i}`, seq: i + 1, mode, who, text, final: true, time: "9:00 PM", at: i * 8 + 1 })),
+  lines: WELCOME_LINES.map(([mode, who, text], i, all) => ({ id: `welcome-${i}`, seq: i + 1, mode, who, text, final: true, time: "9:00 PM",
+    at: 1 + all.slice(0, i).reduce((s, l) => s + l[2].split(" ").length * 0.4 + 1, 0) })),
   notes: `# Welcome · Hello from Daria
 
 ## Summary
-- Daria built Ogmo SignNotes for the Sign-Speak IRIS 5 Hackathon in about 24 hours on December 30, 2026.
-- She is an Apple Academy and Apple Entrepreneurship Institute alumna, a tech enthusiast and an accessibility advocate.
-- SignNotes puts ASL and speech in one live conversation and writes shared notes afterwards.
+- Daria is an Apple Academy and Apple Entrepreneurship Institute alumna, a tech enthusiast and an accessibility advocate.
+- She is building Ogmo, a live captioning and note-taking app for Deaf and hard of hearing students in academies and universities. The goal: accessible notes as natural a part of class as the whiteboard.
+- Ogmo is inspired by Daria's cousin, who she grew up with.
+- Ogmo already turns speech into captions and notes. What was missing was the Deaf student's own voice in ASL.
+- Sign-Speak's work resonated with her, so she joined the IRIS 5 Hackathon two days before the deadline and built SignNotes in those two days.
+- SignNotes puts ASL and speech in one live conversation: signing becomes captions and speech, speech becomes captions with the original language, guests follow on their phones, and everyone gets the same notes.
+- Next, SignNotes comes back into Ogmo for lectures, study groups and office hours.
 
 ## Decisions
-- Take part in IRIS 5 even though Daria joined on the last day.
+- Submit to IRIS 5, even with only two days to build.
+- Bring ASL support into Ogmo for the classroom.
 
 ## Action items
 - [ ] You: Press Try a Sample Meeting to see signing, speech and Spanish in one meeting.
 - [ ] You: Start a New Meeting and sign to your camera.
+- [ ] Daria: Bring SignNotes into Ogmo for lectures and study groups.
 
 ## Open questions
-- None`,
+- Which classroom should be the first to try Ogmo with ASL?`,
 };
-if (!localStorage.getItem("signnotes.welcome")) {
+if (!localStorage.getItem("signnotes.welcome2")) { // bump the key when WELCOME changes
   storeMeetings([...loadMeetings().filter((m) => m.id !== "welcome"), WELCOME]);
-  localStorage.setItem("signnotes.welcome", "1");
+  localStorage.setItem("signnotes.welcome2", "1");
 }
 function saveMeeting(m) { storeMeetings([m, ...loadMeetings().filter((x) => x.id !== m.id)]); }
 function deleteMeeting(m) {
