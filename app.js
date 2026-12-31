@@ -8,14 +8,14 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 // ---------- Settings (saved in this browser) ----------
 const settings = Object.assign(
-  { size: "m", showTimes: true, showNames: true, voiceOut: true, voice: "female", signMode: "auto", keepOriginal: false, otherLang: "es", hostName: "", cam: "bl", camW: 320 },
+  { size: "m", showTimes: true, showNames: true, voiceOut: true, voice: "female", signMode: "auto", keepOriginal: true, otherLang: "es", hostName: "", cam: "bl", camW: 320 },
   JSON.parse(localStorage.getItem("signnotes.settings") || "{}"),
   { showNames: true, showTimes: true }, // always shown now
 );
 function pickIn(control, key, value) {
   for (const b of $(control).children) b.setAttribute("aria-checked", String(b.dataset[key] === value));
 }
-if (!localStorage.getItem("signnotes.v16")) { settings.keepOriginal = false; localStorage.setItem("signnotes.v16", "1"); } // translation off by default
+if (!localStorage.getItem("signnotes.v17")) { settings.keepOriginal = true; localStorage.setItem("signnotes.v17", "1"); } // original language on by default: Sign-Speak already translates, so it is only shown when speech is not English
 function applySettings() {
   document.documentElement.dataset.size = settings.size;
   document.body.classList.toggle("hide-times", !settings.showNames);
@@ -131,7 +131,8 @@ function show(view, topTitle = "") {
   for (const b of document.querySelectorAll(".top-actions [data-view]")) b.hidden = b.dataset.view !== view;
   $("settingsBtn").hidden = view === "live" || view === "review"; // text options live in "Aa" there
 }
-$("homeLink").onclick = () => { if (!pc || confirm("Leave this meeting? It will not be saved.")) location.href = "/"; };
+// During a meeting the logo opens the same End sheet as the End button (Keep Going / End Meeting, which saves).
+$("homeLink").onclick = () => (pc ? $("endSheet").showModal() : (location.href = "/"));
 // New Meeting starts right away. The Mac's owner signs; their name is asked once.
 // Intro: sign, talk, translate, invite, notes, speakers, your name. Shown on first visit, before the first meeting, or from "How it works".
 let introStep = 0, introThenStart = false;
@@ -961,9 +962,11 @@ async function liveOriginal(entry) {
     const languages = heard.name ? [heard.name] // Deepgram names the language itself
       : (await fetch("/api/languages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texts: [original], hint: heard.language }) }).then((r) => r.json())).languages;
     if (/^english$/i.test(languages?.[0] || "")) return;
-    for (const l of runLines) {
-      l.original = l === entry ? original : "";
-      l.lang = l === entry ? languages?.[0] || "" : "";
+    // One segment per line (Deepgram splits on pauses): each line gets its own original; otherwise all of it goes under the last line.
+    const perLine = heard.segments.length === runLines.length;
+    for (const [i, l] of runLines.entries()) {
+      l.original = perLine ? heard.segments[i].text.trim() : l === entry ? original : "";
+      l.lang = l.original ? languages?.[0] || "" : "";
       redraw(l);
       publish({ type: "line", entry: l });
     }
