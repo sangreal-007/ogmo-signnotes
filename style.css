@@ -963,3 +963,4 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .cam .avatar.rest video { opacity: .45; }
 /* speaker names were cut off ("Ana (Sam's mor"): grow with the name */
 .speaker-names .row-input { width: 18ch; min-width: 12ch; max-width: 100%; field-sizing: content; }
+.feed .check-note { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--brick); }

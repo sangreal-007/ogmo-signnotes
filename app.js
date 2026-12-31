@@ -55,6 +55,42 @@ for (const [btn, menu] of [["shareMenuBtn", "shareMenu"], ["moreMenuBtn", "moreM
 // ---------- Saved meetings and people ----------
 const loadMeetings = () => JSON.parse(localStorage.getItem("signnotes.meetings") || "[]");
 const storeMeetings = (all) => localStorage.setItem("signnotes.meetings", JSON.stringify(all));
+// A finished meeting waiting on first visit, so the home and review screens have something to show.
+const WELCOME_LINES = [
+  ["voice", "Daria", "Hi, I'm Daria. Welcome to Ogmo SignNotes, and thanks for stopping by."],
+  ["voice", "Daria", "I'm an alumna of the Apple Academy and the Apple Entrepreneurship Institute, a huge tech enthusiast and an accessibility advocate."],
+  ["asl", "Sam", "Why did you build this?"],
+  ["voice", "Daria", "I love what Sign-Speak is doing, and it resonates with me. A Deaf person should be able to sign in a meeting and be understood, not only read captions."],
+  ["voice", "Daria", "I joined the IRIS 5 Hackathon on its last day and still wanted to take part, so I built SignNotes on December 30, in about 24 hours."],
+  ["asl", "Sam", "How do I try it?"],
+  ["voice", "Daria", "Press Try a Sample Meeting to watch a team meeting with signing, speech and Spanish. Or press New Meeting and sign to your camera."],
+  ["voice", "Daria", "When a meeting ends, you get notes like these, action items and a transcript with every speaker named. Enjoy!"],
+];
+const WELCOME = {
+  id: "welcome", title: "Welcome · Hello from Daria", date: "2026-12-30T21:00:00.000Z", duration: 64,
+  participants: ["Daria", "Sam"], names: { asl: "Sam", voice: "Daria" },
+  lines: WELCOME_LINES.map(([mode, who, text], i) => ({ id: `welcome-${i}`, seq: i + 1, mode, who, text, final: true, time: "9:00 PM", at: i * 8 + 1 })),
+  notes: `# Welcome · Hello from Daria
+
+## Summary
+- Daria built Ogmo SignNotes for the Sign-Speak IRIS 5 Hackathon in about 24 hours on December 30, 2026.
+- She is an Apple Academy and Apple Entrepreneurship Institute alumna, a tech enthusiast and an accessibility advocate.
+- SignNotes puts ASL and speech in one live conversation and writes shared notes afterwards.
+
+## Decisions
+- Take part in IRIS 5 even though Daria joined on the last day.
+
+## Action items
+- [ ] You: Press Try a Sample Meeting to see signing, speech and Spanish in one meeting.
+- [ ] You: Start a New Meeting and sign to your camera.
+
+## Open questions
+- None`,
+};
+if (!localStorage.getItem("signnotes.welcome")) {
+  storeMeetings([...loadMeetings().filter((m) => m.id !== "welcome"), WELCOME]);
+  localStorage.setItem("signnotes.welcome", "1");
+}
 function saveMeeting(m) { storeMeetings([m, ...loadMeetings().filter((x) => x.id !== m.id)]); }
 function deleteMeeting(m) {
   if (!confirm(`Delete "${m.title || "Untitled meeting"}"? Its notes and transcript will be removed from this browser.`)) return false;
@@ -340,6 +376,7 @@ function lineNode(entry, { editable, deletable }) {
   const text = el("span", { className: "text" });
   setText(text, entry);
   li.append(text);
+  if (entry.check) li.append(checkNote(entry));
   li.classList.toggle("interim", !entry.final);
   li.classList.toggle("mention", mentionsHost(entry));
   return li;
@@ -347,6 +384,12 @@ function lineNode(entry, { editable, deletable }) {
 function checkChip() {
   const tip = "The sign reading changed a “not”, a number or a date while it was being read. Confirm this line with the signer.";
   return el("span", { className: "check", textContent: "Check", title: tip, ariaLabel: `Check: ${tip}` });
+}
+// Says on the line itself why it is marked, so nobody has to hover the chip.
+function checkNote(entry) {
+  return el("span", { className: "check-note", textContent: entry.was
+    ? `First read as “${entry.was.trim().replace(/[.,!?]+$/, "")}”. Ask ${entry.who} which one they meant.`
+    : `The sign reading wasn't sure. Ask ${entry.who} to confirm.` });
 }
 function fillWho(select, entry) {
   const names = [...new Set([...meeting.participants, entry.who])];
@@ -448,31 +491,31 @@ async function start() {
   }
 }
 
-// Sample meeting: replays a recorded clinic check-in through the same caption, voice-out and notes
+// Sample meeting: replays a recorded team meeting through the same caption, voice-out and notes
 // pipeline, so people who don't sign (e.g. judges) can see the whole flow without a camera.
+// Sam is Deaf and signs; Sign-Speak's avatar plays him (avatar/sam-N.mp4, one clip per ASL line).
 const SAMPLE = [
-  ["voice", "Front Desk", "Hi, welcome to Riverside Clinic. Do you have an appointment today?"],
-  ["asl", "Sam", "Yes, eleven o'clock with Doctor Patel. I am Deaf."],
-  ["voice", "Front Desk", "Thanks, Sam. Can I see your insurance card and a photo ID?"],
-  ["asl", "Sam", "Here. My address changed last month."],
-  ["voice", "Front Desk", "No problem. What's the new address?"],
-  ["asl", "Sam", "42 Maple Street, apartment 3."],
-  ["voice", "Front Desk", "Your follow-up is on Friday. Do you need to change the day?"],
-  // Live draft read "Yes, I need…", the final reading says "No, I don't…": the line gets a Check mark.
-  ["asl", "Sam", "No, I don't need to change the day.", null, null, "Yes, I need to change the day."],
-  ["voice", "Ana (Sam's mom)", "He also needs a new prescription for his inhaler.", "Spanish", "También necesita una receta nueva para su inhalador."],
-  ["voice", "Front Desk", "Got it. I'll add the inhaler refill to Dr. Patel's notes. Is text okay for appointment reminders?"],
-  ["asl", "Sam", "Yes, text please. No phone calls."],
-  ["voice", "Front Desk", "Perfect. Have a seat. Dr. Patel will come out to get you in about ten minutes."],
+  ["voice", "Maya", "Morning, everyone. First up is the launch date. Sam, where are we with the app review?"],
+  ["asl", "Sam", "We passed the review yesterday. We are ready to launch."],
+  ["voice", "Leo", "Great news. Marketing needs the final screenshots by Thursday."],
+  ["asl", "Sam", "I can send them tomorrow morning."],
+  ["voice", "Carlos", "The support team also needs a short guide for customers.", "Spanish", "El equipo de soporte también necesita una guía corta para los clientes."],
+  ["voice", "Maya", "Good point. Sam, can you write the guide this week?"],
+  // Live draft read "I can write it by Friday", the final reading says "I can't…": the line gets a Check mark.
+  ["asl", "Sam", "I can't write it by Friday. Monday works.", null, null, "I can write it by Friday."],
+  ["voice", "Leo", "No problem. I'll draft it, and Sam can review it on Monday."],
+  ["asl", "Sam", "Yes. Send it to me in the chat, please."],
+  ["voice", "Maya", "Perfect. So we launch next Tuesday. Thanks, everyone."],
 ];
 async function sampleMeeting() {
   beginMeeting();
   const m = meeting, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const alive = () => meeting === m && !$("live").hidden && $("wrapping").hidden;
-  m.title = "Sample · Clinic check-in";
+  m.title = "Sample · Team weekly sync";
   delete m.autoTitle;
   $("topTitle").textContent = m.title;
   m.names.asl = "Sam";
+  m.voice = "male"; // Sam's signed lines are read in a male voice, whatever the Settings choice
   $("camTile").classList.add("sample");
   $("camOff").textContent = "Sample meeting · no camera needed";
   $("camOff").hidden = false;
@@ -521,7 +564,7 @@ async function sampleMeeting() {
     }
     if (mode === "asl") await wait(2200); // time for the signed line to be read aloud
   }
-  m.names.voice = "Front Desk";
+  m.names.voice = "Maya";
   m.participants = [...new Set(m.lines.map((l) => l.who))];
   await wait(2500);
   if (alive()) { status(""); endMeeting(); }
@@ -636,13 +679,14 @@ const NUM = "zero one two three four five six seven eight nine ten eleven twelve
 const DAYS = "monday tuesday wednesday thursday friday saturday sunday today tomorrow yesterday tonight january february march april may june july august september october november december";
 const KEY = new RegExp(`\\b(not|no|never|none|nothing|nobody|cannot|\\w+n't|\\d+(?:[.:]\\d+)?|${NUM.replace(/ /g, "|")}|${DAYS.replace(/ /g, "|")})\\b`, "gi");
 const keyWords = (t) => (t.replace(/[’]/g, "'").match(KEY) || []).map((w) => (/n't$|^cannot$/i.test(w) ? "not" : w.toLowerCase())).sort().join(" ");
+// Returns the longest draft whose meaning differs from the final line, if any.
 function meaningFlipped(drafts, final) {
   const words = final.split(/\s+/);
-  return drafts.some((d) => {
+  return drafts.filter((d) => {
     const n = d.trim().split(/\s+/).length;
     // Compare a draft with the same number of final words, so words that simply arrived later don't count.
     return keyWords(d) !== keyWords(words.slice(0, n).join(" ")) && keyWords(d) !== keyWords(final);
-  });
+  }).at(-1);
 }
 
 // Sign-Speak's avatar plays the Deaf signer in the sample meeting (no camera needed). The clips were
@@ -696,9 +740,12 @@ function finish(id, mode, text, confidence) {
   }
   upsert(id, mode, text, true);
   const entry = meeting.lines.find((l) => l.id === id);
-  if (mode === "asl" && (meaningFlipped(entry.drafts || [], text) || (typeof confidence === "number" && confidence < 0.6))) {
+  const was = mode === "asl" && meaningFlipped(entry.drafts || [], text);
+  if (mode === "asl" && (was || (typeof confidence === "number" && confidence < 0.6))) {
     entry.check = true;
+    if (was) entry.was = was;
     nodes.get(id)?.querySelector(".head")?.append(checkChip());
+    nodes.get(id)?.append(checkNote(entry));
   }
   delete entry.drafts;
   entry.t1 = recNow();
@@ -721,15 +768,15 @@ function speak(text) {
     stopVoice = () => { ctl.abort(); audio?.pause(); audio?.onended?.(); };
     status("Reading the signed line aloud · Esc to stop");
     try {
-      const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: settings.voice }), signal: ctl.signal });
+      const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: meeting?.voice || settings.voice }), signal: ctl.signal });
       if (!res.ok) return;
       audio = new Audio(URL.createObjectURL(await res.blob()));
       if (ctl.signal.aborted) return;
       send({ type: "asr.mute" });
       recPause();
       const ended = new Promise((r) => { audio.onended = r; audio.onerror = r; });
-      await audio.play().catch(() => {});
-      await ended;
+      // If the browser blocks playback, skip this line instead of waiting forever for it to end.
+      await audio.play().then(() => ended, () => {});
     } catch {} finally {
       stopVoice = null;
       if ($("status").textContent.startsWith("Reading the signed line")) status("");
