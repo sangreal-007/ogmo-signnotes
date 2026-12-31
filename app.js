@@ -334,7 +334,6 @@ function lineNode(entry, { editable, deletable }) {
   if (!who.classList.contains("who-wrap")) who.classList.add("who");
   const head = el("div", { className: "head" }, who, el("span", { className: "time", textContent: (sec => sec != null ? elapsed(sec) : entry.time)(entry.at ?? (entry.t0 > 0 ? entry.t0 : null)), title: entry.time }));
   if (entry.check) head.append(checkChip());
-  if (editable && entry.mode === "voice") head.append(el("button", { className: "sign-it", type: "button", textContent: "Sign it", ariaLabel: `Show ${entry.who}'s line in ASL`, onclick: () => signIt(entry) }));
   li.append(head);
   if (entry.original) li.append(el("span", { className: "orig" }, el("b", { className: "lang", textContent: entry.lang || "Original" }), entry.original));
   else if (entry.origPending) li.append(el("span", { className: "orig pending", ariaLabel: "Transcribing original language" }, el("i"), el("i"), el("i")));
@@ -635,8 +634,8 @@ function meaningFlipped(drafts, final) {
   });
 }
 
-// Spoken lines, signed by Sign-Speak's avatar for the Deaf participant. Videos are cached by text
-// (their URLs last an hour) so the sample meeting can fetch them ahead of time.
+// Sign-Speak's avatar plays the Deaf signer in the sample meeting (no camera needed). Videos are
+// cached by text (their URLs last an hour) so the sample can fetch them ahead of time.
 const signCache = new Map();
 function signVideo(text) {
   const hit = signCache.get(text);
