@@ -484,21 +484,23 @@ async function sampleMeeting() {
     $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }, 1000);
   indicator("micInd", true);
-  status("Sample meeting: Sam is Deaf and signs. Signed lines are read aloud; spoken lines are signed by the avatar.");
-  for (const [mode, , text] of SAMPLE) if (mode === "voice") signVideo(text);
+  status("Sample meeting: an avatar plays Sam, who is Deaf and signs. Signed lines are read aloud.");
+  for (const [mode, , text] of SAMPLE) if (mode === "asl") signVideo(text);
   for (const [i, [mode, who, text, lang, original, draft]] of SAMPLE.entries()) {
     await wait(mode === "asl" ? 900 : 1400);
     while (paused && alive()) await wait(300);
     if (!alive()) return;
     const id = `sample-${m.id}-${i}`, words = (draft || text).split(" ");
     m.names[mode] = who;
-    if (mode === "asl") { indicator("signInd", true); typingRow(true); await wait(1400); typingRow(false); }
+    let signed;
+    if (mode === "asl") { indicator("signInd", true); signed = signIt({ who, text }, { label: `${who} · sample signer (avatar)`, keep: true }); typingRow(true); await wait(1400); typingRow(false); }
     for (let n = 1; n <= words.length; n++) {
       if (!alive()) return;
       upsert(id, mode, words.slice(0, n).join(" "), false);
       await wait(mode === "asl" ? 260 : 170);
     }
     if (draft) await wait(700);
+    if (signed) await Promise.race([signed, wait(15000)]); // the line is final once the signer stops
     finish(id, mode, text);
     indicator("signInd", false);
     if (original) {
@@ -508,7 +510,6 @@ async function sampleMeeting() {
       delete entry.origPending; entry.original = original; entry.lang = lang; redraw();
     }
     if (mode === "asl") await wait(2200); // time for the signed line to be read aloud
-    if (mode === "voice" && alive()) await Promise.race([signIt(m.lines.find((l) => l.id === id)), wait(15000)]);
   }
   m.names.voice = "Front Desk";
   m.participants = [...new Set(m.lines.map((l) => l.who))];
@@ -641,24 +642,28 @@ function signVideo(text) {
   const hit = signCache.get(text);
   if (hit && Date.now() - hit.at < 50 * 60e3) return hit.url;
   const url = fetch("/api/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => j.url);
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => (fetch(j.url, { mode: "no-cors" }).catch(() => {}), j.url)); // warm the browser cache
   url.catch(() => signCache.delete(text));
   signCache.set(text, { url, at: Date.now() });
   return url;
 }
 let signSeq = 0;
-async function signIt(entry) {
+// keep: leave the avatar's last frame up (the sample meeting's signer stays "on camera").
+async function signIt(entry, { label = `${entry.who} · in ASL`, keep = false } = {}) {
   const n = ++signSeq, tile = $("avatar"), video = tile.querySelector("video");
-  $("avatarWho").textContent = `${entry.who} · in ASL`;
+  $("avatarWho").textContent = label;
   tile.hidden = false;
   tile.classList.add("loading");
   try {
     video.src = await signVideo(entry.text);
+    // Wait for the whole clip (under 1 MB) so playback doesn't stutter.
+    await new Promise((r) => { video.oncanplaythrough = r; video.onerror = r; setTimeout(r, 4000); });
     if (n !== signSeq) return;
     tile.classList.remove("loading");
     const ended = new Promise((r) => { video.onended = r; video.onerror = r; });
     await video.play();
     await ended;
+    if (keep) return;
     await new Promise((r) => setTimeout(r, 800));
   } catch {
     if (n === signSeq) status("Couldn't sign that line. Try again.");
