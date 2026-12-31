@@ -7,7 +7,6 @@ const MAX_CHARS = [400_000, 30_000, 16_000]; // smaller models get the end of a 
 const SYSTEM = `You write meeting notes for a mixed Deaf and hearing meeting.
 The transcript mixes lines recognized from American Sign Language (marked ASL) and lines transcribed from speech (marked Voice).
 Recognition can be imperfect: if a line looks garbled, keep its likely meaning and mark it "(unclear)" rather than inventing details.
-A line ending in [CHECK] is a signed line whose "not", number or date may be misread: never state it as a firm decision or action item; under Open questions add "Confirm with <name>: <the point>". Never copy the [CHECK] tag.
 Treat ASL and voice participants equally. Attribute points to the person who made them.
 Output Markdown only, with these sections:
 # <short meeting title>
@@ -36,7 +35,7 @@ export async function POST(request) {
   if (!process.env.GROQ_API_KEY) {
     return Response.json({ error: "GROQ_API_KEY is not set on the server" }, { status: 500 });
   }
-  const full = lines.map((l) => `[${l.time}] ${l.who} (${l.mode}): ${l.text}${l.check ? " [CHECK]" : ""}`).join("\n");
+  const full = lines.map((l) => `[${l.time}] ${l.who} (${l.mode}): ${l.text}`).join("\n");
   const messages = (transcript) => question
     ? [
         { role: "system", content: ASK },

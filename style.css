@@ -944,7 +944,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .sample-btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .cam.sample video { visibility: hidden; }
 /* "Check": a signed line whose "not", number or date changed while it was read. */
-.feed .head .check { display: inline-block; padding: 1px 8px; border-radius: 99px; font: 600 11px/1.6 var(--sans, inherit); letter-spacing: .02em; color: var(--brick); background: color-mix(in srgb, var(--brick) 12%, transparent); border: 1px solid color-mix(in srgb, var(--brick) 35%, transparent); cursor: help; }
 
 /* round 37: Sign-Speak avatar plays the signer in the sample meeting */
 .cam .avatar { position: absolute; top: 8px; right: 8px; width: 46%; border-radius: 12px; overflow: hidden; background: #111; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -963,4 +962,9 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .cam .avatar.rest video { opacity: .45; }
 /* speaker names were cut off ("Ana (Sam's mor"): grow with the name */
 .speaker-names .row-input { width: 18ch; min-width: 12ch; max-width: 100%; field-sizing: content; }
-.feed .check-note { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--brick); }
+
+/* round 43: edit a signed line */
+.feed .line-pen { width: 22px; height: 22px; margin-left: 4px; opacity: .55; }
+.feed li:hover .line-pen, .feed .line-pen:focus-visible { opacity: 1; }
+.feed li.interim .line-pen { display: none; }
+.feed .text[contenteditable=plaintext-only] { outline: none; box-shadow: 0 0 0 2px var(--ogmo); cursor: text; }

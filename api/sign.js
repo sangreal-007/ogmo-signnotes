@@ -7,7 +7,7 @@ export async function POST(request) {
   const { text } = await request.json();
   if (!text || typeof text !== "string") return Response.json({ error: "text required" }, { status: 400 });
   const headers = { Authorization: `Bearer ${process.env.SIGN_SPEAK_API_KEY}`, "Content-Type": "application/json" };
-  const res = await fetch(API, { method: "POST", headers, body: JSON.stringify({ model: "slg.3.md", input: { text: text.slice(0, 500) }, avatar: "default-male" }) });
+  const res = await fetch(API, { method: "POST", headers, body: JSON.stringify({ model: "slg.3.md", input: { text: text.slice(0, 500) }, avatar: "default-female" }) });
   let job = await res.json().catch(() => ({}));
   if (!res.ok) return Response.json({ error: job.error?.message || "sign generation failed" }, { status: res.status });
   const deadline = Date.now() + 40_000;

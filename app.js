@@ -382,31 +382,40 @@ function lineNode(entry, { editable, deletable }) {
   }
   if (!who.classList.contains("who-wrap")) who.classList.add("who");
   const head = el("div", { className: "head" }, who, el("span", { className: "time", textContent: (sec => sec != null ? elapsed(sec) : entry.time)(entry.at ?? (entry.t0 > 0 ? entry.t0 : null)), title: entry.time }));
-  if (entry.check) head.append(checkChip());
+  if (entry.mode === "asl" && (editable || deletable)) head.append(el("button", { className: "pen line-pen", type: "button", title: "Fix what was signed", ariaLabel: `Edit ${entry.who}'s signed line`, innerHTML: PEN, onclick: () => editLine(li, entry) }));
   li.append(head);
   if (entry.original) li.append(el("span", { className: "orig" }, el("b", { className: "lang", textContent: entry.lang || "Original" }), entry.original));
   else if (entry.origPending) li.append(el("span", { className: "orig pending", ariaLabel: "Transcribing original language" }, el("i"), el("i"), el("i")));
   const text = el("span", { className: "text" });
   setText(text, entry);
   li.append(text);
-  if (entry.check) li.append(checkNote(entry));
   li.classList.toggle("interim", !entry.final);
   li.classList.toggle("mention", mentionsHost(entry));
   return li;
 }
-function checkChip() {
-  const tip = "The sign reading changed a “not”, a number or a date while it was being read. Confirm this line with the signer.";
-  return el("span", { className: "check", textContent: "Check", title: tip, ariaLabel: `Check: ${tip}` });
-}
-// Says on the line itself why it is marked, so nobody has to hover the chip.
-function checkNote(entry) {
-  return el("span", { className: "check-note", textContent: entry.was
-    ? `First read as “${entry.was.trim().replace(/[.,!?]+$/, "")}”. Ask ${entry.who} which one they meant.`
-    : `The sign reading wasn't sure. Ask ${entry.who} to confirm.` });
-}
 function fillWho(select, entry) {
   const names = [...new Set([...meeting.participants, entry.who])];
   select.replaceChildren(...names.map((n) => new Option(n, n, false, n === entry.who)));
+}
+// Fix a signed line that was read wrong: Enter or click away saves, Esc cancels.
+function editLine(li, entry) {
+  const span = li.querySelector(".text");
+  span.textContent = entry.text;
+  span.contentEditable = "plaintext-only";
+  span.focus();
+  getSelection().selectAllChildren(span);
+  const done = (save) => {
+    span.onkeydown = span.onblur = null;
+    span.contentEditable = "false";
+    const t = span.textContent.trim();
+    if (save && t && t !== entry.text) { entry.text = t; changed(entry); }
+    setText(span, entry);
+  };
+  span.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); done(true); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+  };
+  span.onblur = () => done(true);
 }
 function changed(entry) {
   publish({ type: "line", entry });
@@ -448,7 +457,7 @@ $("inviteBtn").onclick = openShare;
 $("jumpBtn").onclick = () => { $("stage").scrollTo({ top: $("stage").scrollHeight, behavior: "smooth" }); $("jumpBtn").hidden = true; };
 $("stage").onscroll = () => { if (nearBottom($("stage"))) $("jumpBtn").hidden = true; };
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && (settings.signMode === "tap" || !activity) && pc && !paused && !signPaused && !e.target.closest("input, textarea, select, [contenteditable=true], button")) { e.preventDefault(); toggleSigning(); }
+  if (e.code === "Space" && (settings.signMode === "tap" || !activity) && pc && !paused && !signPaused && !e.target.closest("input, textarea, select, [contenteditable=true], [contenteditable=plaintext-only], button")) { e.preventDefault(); toggleSigning(); }
 });
 
 function status(text) { $("status").textContent = text; }
@@ -506,7 +515,7 @@ async function start() {
 
 // Sample meeting: replays a recorded team meeting through the same caption, voice-out and notes
 // pipeline, so people who don't sign (e.g. judges) can see the whole flow without a camera.
-// Sam is Deaf and signs; Sign-Speak's avatar plays him (avatar/sam-N.mp4, one clip per ASL line).
+// Sam is Deaf and signs; Sign-Speak's avatar plays her (avatar/sam-N.mp4, one clip per ASL line).
 const SAMPLE = [
   ["voice", "Maya", "Morning, everyone. First up is the launch date. Sam, where are we with the app review?"],
   ["asl", "Sam", "We passed the review yesterday. We are ready to launch."],
@@ -514,8 +523,7 @@ const SAMPLE = [
   ["asl", "Sam", "I can send them tomorrow morning."],
   ["voice", "Carlos", "The support team also needs a short guide for customers.", "Spanish", "El equipo de soporte también necesita una guía corta para los clientes."],
   ["voice", "Maya", "Good point. Sam, can you write the guide this week?"],
-  // Live draft read "I can write it by Friday", the final reading says "I can't…": the line gets a Check mark.
-  ["asl", "Sam", "I can't write it by Friday. Monday works.", null, null, "I can write it by Friday."],
+  ["asl", "Sam", "I can't write it by Friday. Monday works."],
   ["voice", "Leo", "No problem. I'll draft it, and Sam can review it on Monday."],
   ["asl", "Sam", "Yes. Send it to me in the chat, please."],
   ["voice", "Maya", "Perfect. So we launch next Tuesday. Thanks, everyone."],
@@ -528,7 +536,7 @@ async function sampleMeeting() {
   delete m.autoTitle;
   $("topTitle").textContent = m.title;
   m.names.asl = "Sam";
-  m.voice = "male"; // Sam's signed lines are read in a male voice, whatever the Settings choice
+  m.voice = "female"; // Sam's signed lines are read in a female voice (matching the avatar), whatever the Settings choice
   $("camTile").classList.add("sample");
   $("camOff").textContent = "Sample meeting · no camera needed";
   $("camOff").hidden = false;
@@ -540,13 +548,13 @@ async function sampleMeeting() {
   }, 1000);
   indicator("micInd", true);
   status("Sample meeting: an avatar plays Sam, who is Deaf and signs. Signed lines are read aloud.");
-  const aslLines = SAMPLE.filter(([mode]) => mode === "asl").map(([, , text]) => text), clip = (text) => `/avatar/sam-${aslLines.indexOf(text) + 1}.mp4`;
+  const aslLines = SAMPLE.filter(([mode]) => mode === "asl").map(([, , text]) => text), clip = (text) => `/avatar/sam-${aslLines.indexOf(text) + 1}.mp4?v=3`; // bump v after regenerating clips
   for (const text of aslLines) fetch(clip(text)).catch(() => {}); // warm the cache
-  for (const [i, [mode, who, text, lang, original, draft]] of SAMPLE.entries()) {
+  for (const [i, [mode, who, text, lang, original]] of SAMPLE.entries()) {
     await wait(mode === "asl" ? 900 : 1400);
     while (paused && alive()) await wait(300);
     if (!alive()) return;
-    const id = `sample-${m.id}-${i}`, words = (draft || text).split(" ");
+    const id = `sample-${m.id}-${i}`, words = text.split(" ");
     m.names[mode] = who;
     let signed, step = mode === "asl" ? 260 : 170;
     if (mode === "asl") {
@@ -565,7 +573,6 @@ async function sampleMeeting() {
       upsert(id, mode, words.slice(0, n).join(" "), false);
       await wait(step);
     }
-    if (draft) await wait(700);
     if (signed) await Promise.race([signed, wait(15000)]); // the line is final once the signer stops
     finish(id, mode, text);
     indicator("signInd", false);
@@ -635,7 +642,7 @@ function handleEvent(ev) {
       if (settings.signMode === "auto") autoSign(ev.state === "signing");
       break;
     case "slr.transcript.delta": upsert(ev.item_id, "asl", ev.text, false); break;
-    case "slr.transcript.done": finish(ev.item_id, "asl", ev.text, ev.confidence); break;
+    case "slr.transcript.done": finish(ev.item_id, "asl", ev.text); break;
     case "asr.transcript.delta": upsert(ev.item_id, "voice", ev.text, false); break;
     case "asr.transcript.done": finish(ev.item_id, "voice", ev.text); break;
     case "error": status(`Error: ${ev.message ?? ev.code ?? JSON.stringify(ev)}`); break;
@@ -675,7 +682,6 @@ function upsert(id, mode, text, final) {
     group($("feed"));
   } else {
     // Update the words in place: no re-render, no re-animation.
-    if (mode === "asl" && !final && entry.text !== text) (entry.drafts ||= []).push(entry.text);
     entry.text = text;
     entry.final = final;
     const li = nodes.get(id);
@@ -684,22 +690,6 @@ function upsert(id, mode, text, final) {
     li.classList.toggle("mention", mentionsHost(entry));
   }
   follow(stage, wasNear, $("jumpBtn"));
-}
-
-// Words that flip a sentence's meaning if misread. IRIS 5 can drop a "not" or change a number
-// between its live drafts and the final text, so a signed line whose drafts disagree is marked "Check".
-const NUM = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty hundred thousand";
-const DAYS = "monday tuesday wednesday thursday friday saturday sunday today tomorrow yesterday tonight january february march april may june july august september october november december";
-const KEY = new RegExp(`\\b(not|no|never|none|nothing|nobody|cannot|\\w+n't|\\d+(?:[.:]\\d+)?|${NUM.replace(/ /g, "|")}|${DAYS.replace(/ /g, "|")})\\b`, "gi");
-const keyWords = (t) => (t.replace(/[’]/g, "'").match(KEY) || []).map((w) => (/n't$|^cannot$/i.test(w) ? "not" : w.toLowerCase())).sort().join(" ");
-// Returns the longest draft whose meaning differs from the final line, if any.
-function meaningFlipped(drafts, final) {
-  const words = final.split(/\s+/);
-  return drafts.filter((d) => {
-    const n = d.trim().split(/\s+/).length;
-    // Compare a draft with the same number of final words, so words that simply arrived later don't count.
-    return keyWords(d) !== keyWords(words.slice(0, n).join(" ")) && keyWords(d) !== keyWords(final);
-  }).at(-1);
 }
 
 // Sign-Speak's avatar plays the Deaf signer in the sample meeting (no camera needed). The clips were
@@ -740,9 +730,7 @@ function stopSigning() {
   $("avatar").querySelector("video").pause();
 }
 
-function finish(id, mode, text, confidence) {
-  const before = meeting.lines.find((l) => l.id === id);
-  if (mode === "asl" && before && !before.final) (before.drafts ||= []).push(before.text);
+function finish(id, mode, text) {
   // An empty "done" after partial words keeps what was already heard instead of dropping the line.
   if (!text?.trim()) text = meeting.lines.find((l) => l.id === id)?.text;
   if (!text?.trim()) {
@@ -753,14 +741,6 @@ function finish(id, mode, text, confidence) {
   }
   upsert(id, mode, text, true);
   const entry = meeting.lines.find((l) => l.id === id);
-  const was = mode === "asl" && meaningFlipped(entry.drafts || [], text);
-  if (mode === "asl" && (was || (typeof confidence === "number" && confidence < 0.6))) {
-    entry.check = true;
-    if (was) entry.was = was;
-    nodes.get(id)?.querySelector(".head")?.append(checkChip());
-    nodes.get(id)?.append(checkNote(entry));
-  }
-  delete entry.drafts;
   entry.t1 = recNow();
   publish({ type: "line", entry });
   if (mode === "voice") liveOriginal(entry);
@@ -1155,7 +1135,7 @@ async function makeNotes() {
     const res = await fetch("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lines: meeting.lines.map(({ who, mode, time, text, check }) => ({ who, mode, time, text, check })), title: meeting.autoTitle ? "" : meeting.title }),
+      body: JSON.stringify({ lines: meeting.lines.map(({ who, mode, time, text }) => ({ who, mode, time, text })), title: meeting.autoTitle ? "" : meeting.title }),
     });
     const data = await res.json().catch(() => ({})); // firewall 429 is not JSON
     if (res.ok) meeting.notes = data.markdown;
@@ -1363,7 +1343,7 @@ function download(name, text) {
 const slug = () => (meeting.title || "meeting").toLowerCase().replace(/[^\p{L}0-9]+/gu, "-").replace(/^-|-$/g, "");
 const transcriptMd = () =>
   `# ${meeting.title || "Meeting"} transcript\n\n` +
-  meeting.lines.map((l) => `[${l.time}] **${l.who}** (${l.mode === "asl" ? "ASL" : "voice"}): ${l.text}${l.check ? " _(check with the signer)_" : ""}${l.original ? `\n> ${l.lang || "Other language"}: ${l.original}` : ""}`).join("\n\n");
+  meeting.lines.map((l) => `[${l.time}] **${l.who}** (${l.mode === "asl" ? "ASL" : "voice"}): ${l.text}${l.original ? `\n> ${l.lang || "Other language"}: ${l.original}` : ""}`).join("\n\n");
 for (const id of ["copyBtn", "downloadBtn", "transcriptBtn", "deleteMeetingBtn"]) $(id).addEventListener("click", () => $(id).closest("[popover]").hidePopover());
 $("aiForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -1376,7 +1356,7 @@ $("aiForm").onsubmit = async (e) => {
     const res = await fetch("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lines: meeting.lines.map(({ who, mode, time, text, check }) => ({ who, mode, time, text, check })), title: meeting.title, notes: meeting.notes || "", instruction }),
+      body: JSON.stringify({ lines: meeting.lines.map(({ who, mode, time, text }) => ({ who, mode, time, text })), title: meeting.title, notes: meeting.notes || "", instruction }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "try again");
