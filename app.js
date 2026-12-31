@@ -382,12 +382,12 @@ function lineNode(entry, { editable, deletable }) {
   }
   if (!who.classList.contains("who-wrap")) who.classList.add("who");
   const head = el("div", { className: "head" }, who, el("span", { className: "time", textContent: (sec => sec != null ? elapsed(sec) : entry.time)(entry.at ?? (entry.t0 > 0 ? entry.t0 : null)), title: entry.time }));
-  if (entry.mode === "asl" && (editable || deletable)) head.append(el("button", { className: "pen line-pen", type: "button", title: "Fix what was signed", ariaLabel: `Edit ${entry.who}'s signed line`, innerHTML: PEN, onclick: () => editLine(li, entry) }));
   li.append(head);
   if (entry.original) li.append(el("span", { className: "orig" }, el("b", { className: "lang", textContent: entry.lang || "Original" }), entry.original));
   const text = el("span", { className: "text" });
   setText(text, entry);
   li.append(text);
+  if (entry.mode === "asl" && (editable || deletable)) li.append(el("button", { className: "pen line-pen", type: "button", title: "Fix what was signed", ariaLabel: `Edit ${entry.who}'s signed line`, innerHTML: PEN, onclick: () => editLine(li, entry) }));
   li.classList.toggle("interim", !entry.final);
   li.classList.toggle("mention", mentionsHost(entry));
   return li;

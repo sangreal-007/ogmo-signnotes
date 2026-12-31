@@ -959,7 +959,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .speaker-names .row-input { width: 18ch; min-width: 12ch; max-width: 100%; field-sizing: content; }
 
 /* round 43: edit a signed line */
-.feed .line-pen { width: 22px; height: 22px; margin-left: 4px; opacity: .55; }
+.feed .line-pen { width: 26px; height: 26px; margin-left: 4px; vertical-align: middle; opacity: .55; }
+.feed li.asl:has(.line-pen) .text { max-width: calc(100% - 34px); }
 .feed li:hover .line-pen, .feed .line-pen:focus-visible { opacity: 1; }
 .feed li.interim .line-pen { display: none; }
 .feed .text[contenteditable=plaintext-only] { outline: none; box-shadow: 0 0 0 2px var(--ogmo); cursor: text; }
