@@ -135,7 +135,7 @@ $("homeLink").onclick = () => { if (!pc || confirm("Leave this meeting? It will 
 // New Meeting starts right away. The Mac's owner signs; their name is asked once.
 // Intro: sign, talk, translate, invite, notes, speakers, your name. Shown on first visit, before the first meeting, or from "How it works".
 let introStep = 0, introThenStart = false;
-const LAST = 6;
+const LAST = 7;
 function intro(step = 0, thenStart = false) {
   introThenStart = thenStart;
   $("firstName").value = settings.hostName;
