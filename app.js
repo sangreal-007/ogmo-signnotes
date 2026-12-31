@@ -453,7 +453,7 @@ $("endBtn").onclick = () => $("endSheet").showModal();
 $("endForm").onsubmit = (e) => { if (e.submitter?.value === "end") endMeeting(); };
 $("signBtn").onclick = () => toggleSigning();
 $("pauseBtn").onclick = togglePause;
-$("inviteBtn").onclick = openShare;
+$("inviteBtn").onclick = () => openShare();
 $("jumpBtn").onclick = () => { $("stage").scrollTo({ top: $("stage").scrollHeight, behavior: "smooth" }); $("jumpBtn").hidden = true; };
 $("stage").onscroll = () => { if (nearBottom($("stage"))) $("jumpBtn").hidden = true; };
 document.addEventListener("keydown", (e) => {
@@ -1395,15 +1395,18 @@ $("guestNotesBtn").onclick = () => download(`${slug()}-notes.md`, meeting.notes 
 
 // ---------- Invite by QR + guest view ----------
 let relayQueue = Promise.resolve();
-function publish(msg) {
-  if (!meeting?.room || !meeting.broadcasting) return;
-  const body = JSON.stringify({ room: meeting.room, msg });
+function publish(msg, room = meeting?.broadcasting && meeting.room) {
+  if (!room) return;
+  const body = JSON.stringify({ room, msg });
   // One at a time so guests receive lines in the order they happened.
   relayQueue = relayQueue.then(() => fetch("/api/relay", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => {}));
 }
 
-function openShare() {
-  const url = `${location.origin}/?room=${meeting.room}`;
+function openShare(room = meeting.room, after = false) {
+  const url = `${location.origin}/?room=${room}`;
+  $("shareTitle").textContent = after ? "Share This Meeting" : "Invite People";
+  $("shareText").textContent = after ? "Anyone who scans this sees the notes and the full transcript. The link works for 12 hours."
+    : "Scan to follow the live conversation on any phone or laptop. When the meeting ends, the same link shows the notes and transcript.";
   const qr = qrcode(0, "M");
   qr.addData(url);
   qr.make();
@@ -1411,6 +1414,24 @@ function openShare() {
   $("copyLinkBtn").onclick = async () => { await navigator.clipboard.writeText(url); toast("Link copied"); };
   $("shareSheet").showModal();
 }
+
+// After a meeting: post the finished meeting to a fresh room (ntfy keeps it about 12 hours) and show its QR code.
+function shareMeeting() {
+  const m = meeting, fresh = !m.share || Date.now() - m.share.at > 11 * 3600e3;
+  if (fresh) {
+    m.share = { room: "signnotes-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20), at: Date.now() };
+    saveMeeting(m);
+    const room = m.share.room;
+    publish({ type: "meta", title: m.title, names: m.names }, room);
+    for (const entry of m.lines) publish({ type: "line", entry }, room);
+    const parts = (m.notes || "").match(/[\s\S]{1,1500}/g) || [];
+    parts.forEach((text, i) => publish({ type: "notes", i, n: parts.length, text }, room));
+    publish({ type: "end", title: m.title, duration: m.duration }, room);
+  }
+  openShare(m.share.room, true);
+}
+$("shareMeetingBtn").onclick = shareMeeting;
+$("trashBtn").onclick = () => { if (deleteMeeting(meeting)) renderHome(); };
 
 function startGuest(room) {
   meeting = { lines: [], participants: [], names: { asl: "", voice: "" } };
